@@ -1,0 +1,38 @@
+# Build output (Maven)
+target/
+!.mvn/wrapper/maven-wrapper.jar
+out/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code / Eclipse / NetBeans
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+nbproject/
+
+# H2 database files (if a file database is ever used)
+*.mv.db
+*.trace.db
+
+# Logs
+*.log
+logs/
+
+# Local secrets and environment files (never commit real secrets)
+.env
+*.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Spring Initializr help file
+HELP.md
