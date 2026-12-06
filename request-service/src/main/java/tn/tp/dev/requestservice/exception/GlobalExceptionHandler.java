@@ -58,4 +58,10 @@ public class GlobalExceptionHandler {
                 message, req.getRequestURI(), fields);
         return ResponseEntity.status(status).body(body);
     }
+    /** donor-service answered with an error or is down -> 502 Bad Gateway. */
+    @ExceptionHandler(tn.tp.dev.requestservice.client.DonorServiceException.class)
+    public ResponseEntity<ErrorResponse> donorService(tn.tp.dev.requestservice.client.DonorServiceException e,
+                                                      HttpServletRequest req) {
+        return build(HttpStatus.BAD_GATEWAY, e.getMessage(), req, null);
+    }
 }

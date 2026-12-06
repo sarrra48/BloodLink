@@ -19,6 +19,9 @@ import tn.tp.dev.requestservice.repository.NotifiedDonorRepository;
 import tn.tp.dev.requestservice.event.EventPublisher;
 import tn.tp.dev.requestservice.event.RequestCreatedPayload;
 import tn.tp.dev.requestservice.event.Topics;
+import tn.tp.dev.requestservice.notification.NotificationSender;
+import tn.tp.dev.requestservice.notification.Templates;
+import java.util.Map;
 
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +36,7 @@ public class BloodRequestService {
     private final NotifiedDonorRepository notifiedDonorRepository;   // new
     private final DonorClient donorClient;                           // new: Spring injects the fake
     private final EventPublisher eventPublisher;                     // step 8
+    private final NotificationSender notificationSender;             // step 9
 
     /** POST /api/requests: only an ACTIVE hospital (same rule as the gateway, checked again here). */
     @Transactional
@@ -79,7 +83,17 @@ public class BloodRequestService {
                         saved.getBloodType().name(), saved.getUnitsNeeded(), saved.getUrgency().name(),
                         saved.getCity(), saved.getLat(), saved.getLng(), saved.getDeadline(), notifiedIds));
 
-        // Step 9 adds the RabbitMQ notifications here.
+        // Step 9: ask notification-service to alert each matched donor (one message per donor)
+        for (EligibleDonor d : donors) {
+            notificationSender.send(Templates.DONOR_URGENT, d.donorId(), d.email(), d.firstName(), Map.of(
+                    "bloodType", saved.getBloodType().name(),
+                    "hospitalName", saved.getHospitalName(),
+                    "city", saved.getCity(),
+                    "distanceKm", String.valueOf(d.distanceKm()),
+                    "urgency", saved.getUrgency().name(),
+                    "deadline", saved.getDeadline().toString(),
+                    "requestId", String.valueOf(saved.getId())));
+        }
         return toResponse(saved, false);
     }
 
