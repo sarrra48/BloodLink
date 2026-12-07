@@ -1,0 +1,988 @@
+{
+  "info": {
+    "name": "BloodLink - Final Presentation",
+    "description": "Run the folders in order, through the gateway. Folder 0 logs everyone in and saves the tokens.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Logins (tokens saved automatically)",
+      "item": [
+        {
+          "name": "Login CHU Tunis",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"chu.tunis@bloodlink.tn\",\n  \"password\": \"hospital123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"chu_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Clinique Sfax (PENDING)",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"clinique.sfax@bloodlink.tn\",\n  \"password\": \"hospital123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"clinique_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Sami (A_NEG)",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor1@bloodlink.tn\",\n  \"password\": \"donor123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"sami_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Ines (O_NEG)",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor2@bloodlink.tn\",\n  \"password\": \"donor123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"ines_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Karim (cooldown)",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor3@bloodlink.tn\",\n  \"password\": \"donor123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"karim_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Security (JWT at the gateway and in the services)",
+      "item": [
+        {
+          "name": "No token -> 401",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/requests",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Missing or invalid Authorization header\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Donor publishes a need -> 403",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sami_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodType\": \"A_NEG\",\n  \"unitsNeeded\": 2,\n  \"urgency\": \"CRITICAL\",\n  \"city\": \"Tunis\",\n  \"lat\": 36.8065,\n  \"lng\": 10.1815,\n  \"deadline\": \"2027-06-30T18:00:00Z\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Only an approved hospital can publish a need\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PENDING hospital publishes a need -> 403",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clinique_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodType\": \"A_NEG\",\n  \"unitsNeeded\": 2,\n  \"urgency\": \"CRITICAL\",\n  \"city\": \"Tunis\",\n  \"lat\": 36.8065,\n  \"lng\": 10.1815,\n  \"deadline\": \"2027-06-30T18:00:00Z\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Only an approved hospital can publish a need\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Accounts and donor profile (auth-service, donor-service)",
+      "item": [
+        {
+          "name": "Register a new donor -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/register/donor",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"secret123\",\n  \"name\": \"Yasmine\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"newEmail\", \"yasmine\" + Date.now() + \"@bloodlink.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login the new donor",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"secret123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"new_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create her donor profile -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/donors/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{new_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Yasmine\",\n  \"lastName\": \"Ben Salah\",\n  \"phone\": \"+216 22 111 222\",\n  \"sex\": \"FEMALE\",\n  \"birthDate\": \"1999-04-12\",\n  \"weightKg\": 60,\n  \"bloodType\": \"B_POS\",\n  \"city\": \"Ariana\",\n  \"lat\": 36.86,\n  \"lng\": 10.19\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Donor search (donor-service, the contract-tested endpoint)",
+      "item": [
+        {
+          "name": "Search A_NEG, radius 20 km -> only Sami",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/donors/eligible?bloodType=A_NEG&lat=36.8065&lng=10.1815&radiusKm=20",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"only Sami\", () => pm.expect(pm.response.json().map(d => d.donorId)).to.eql([4]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search A_NEG, radius 50 km -> Sami then Ines",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/donors/eligible?bloodType=A_NEG&lat=36.8065&lng=10.1815&radiusKm=50",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sami then Ines\", () => pm.expect(pm.response.json().map(d => d.donorId)).to.eql([4, 5]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid blood type -> 400",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/donors/eligible?bloodType=XX&lat=36.8065&lng=10.1815&radiusKm=20",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Blood compatibility and cancelling a need",
+      "item": [
+        {
+          "name": "CHU creates an O_NEG need -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodType\": \"O_NEG\",\n  \"unitsNeeded\": 1,\n  \"urgency\": \"CRITICAL\",\n  \"city\": \"Tunis\",\n  \"lat\": 36.8065,\n  \"lng\": 10.1815,\n  \"deadline\": \"2027-06-30T18:00:00Z\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"needO\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sami (A_NEG) pledges on O_NEG -> 409",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needO}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sami_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Blood type A_NEG cannot give to O_NEG\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ines (O_NEG) pledges -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needO}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ines_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CHU cancels it -> 200 CANCELLED",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gateway}}/api/requests/{{needO}}/cancel",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CANCELLED and Ines released\", () => {",
+                  "  const b = pm.response.json(); pm.expect(b.status).to.eql(\"CANCELLED\");",
+                  "  pm.expect(b.pledges[0].status).to.eql(\"CANCELLED\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. The main story: urgent need -> pledges -> donations",
+      "item": [
+        {
+          "name": "CHU publishes 2 units A_NEG CRITICAL -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodType\": \"A_NEG\",\n  \"unitsNeeded\": 2,\n  \"urgency\": \"CRITICAL\",\n  \"city\": \"Tunis\",\n  \"lat\": 36.8065,\n  \"lng\": 10.1815,\n  \"deadline\": \"2027-06-30T18:00:00Z\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"needA\", pm.response.json().id);",
+                  "pm.test(\"OPEN, radius 20\", () => { const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(\"OPEN\"); pm.expect(b.currentRadiusKm).to.eql(20); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Another hospital reads it -> 403",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/requests/{{needA}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clinique_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"This need belongs to another hospital\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Karim pledges -> 409 COOLDOWN",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karim_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Not eligible: COOLDOWN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sami pledges -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sami_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"pledgeSami\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sami pledges again -> 409",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sami_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"ACTIVE_PLEDGE: you already have an active pledge\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ines (O_NEG) pledges -> 201",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ines_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"pledgeInes\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CHU confirms Sami -> 200, still OPEN",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges/{{pledgeSami}}/confirm",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"still OPEN, 1 of 2\", () => { const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(\"OPEN\"); pm.expect(b.unitsConfirmed).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CHU confirms Ines -> 200 FULFILLED",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges/{{pledgeInes}}/confirm",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"FULFILLED\", () => pm.expect(pm.response.json().status).to.eql(\"FULFILLED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pledge on the closed need -> 409",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/requests/{{needA}}/pledges",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ines_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"This need is closed\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sami's eligibility -> COOLDOWN (90 days)",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/donors/me/eligibility",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sami_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"COOLDOWN\", () => pm.expect(pm.response.json().reasons).to.eql([\"COOLDOWN\"]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Notifications (notification-service)",
+      "item": [
+        {
+          "name": "Sami's notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/notifications/me",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sami_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Live streams (alert-service, WebFlux) - security",
+      "item": [
+        {
+          "name": "Donor stream with a hospital token -> 403",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/alerts/stream/donor",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{chu_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Only donors can open the donor stream\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
