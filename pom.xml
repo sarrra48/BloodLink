@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>tn.tp.dev</groupId>
+    <artifactId>bloodlink</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <modules>
+        <module>bloodlink-common</module>
+        <module>discovery-server</module>
+        <module>auth-service</module>
+        <module>donor-service</module>
+        <module>notification-service</module>
+    </modules>
+</project>
