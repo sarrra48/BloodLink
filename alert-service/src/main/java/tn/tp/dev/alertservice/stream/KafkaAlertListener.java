@@ -1,45 +1,36 @@
 package tn.tp.dev.alertservice.stream;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.listener.ConsumerSeekAware;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 
 /**
- * Like TP8's OrderConsumer: one @KafkaListener on the 3 topics, receiving JSON strings (step 13).
- * ConsumerSeekAware: at every start, re-read the topics from the beginning, so the memory
- * (needs map) is rebuilt after a restart. "earliest" alone only works the very first time.
+ * Like TP8's OrderConsumer: one listener on the 3 topics, JSON strings.
+ * ConsumerSeekAware: re-read the topics from the beginning at every start, so the memory is rebuilt.
  */
-@Slf4j
 @Component
-@RequiredArgsConstructor
 public class KafkaAlertListener implements ConsumerSeekAware {
 
-    private final AlertHub hub;
-    private final JsonMapper jsonMapper;
+    @Autowired
+    private AlertHub hub;
+
+    @Autowired
+    private JsonMapper jsonMapper;
 
     @KafkaListener(topics = {"blood-requests", "donor-responses", "donations"}, groupId = "alert-service")
+    @SuppressWarnings("unchecked")
     public void onMessage(String message) {
         try {
-            JsonNode root = jsonMapper.readTree(message);
-            @SuppressWarnings("unchecked")
-            Map<String, Object> payload = jsonMapper.convertValue(root.get("payload"), Map.class);
-            Object requestId = payload.get("requestId");
-            AlertEvent event = new AlertEvent(
-                    root.get("eventId").asString(),
-                    root.get("eventType").asString(),
-                    requestId == null ? null : ((Number) requestId).longValue(),
-                    payload);
+            Map<String, Object> event = jsonMapper.readValue(message, Map.class);
             hub.accept(event);
-            log.info("Kafka <- {} (need {})", event.eventType(), event.requestId());
+            System.out.println("Kafka <- " + event.get("eventType") + " (need " + AlertHub.requestId(event) + ")");
         } catch (Exception e) {
-            log.warn("Ignored a message that is not a valid event: {}", e.getMessage());
+            System.out.println("Ignored a message that is not a valid event");
         }
     }
 

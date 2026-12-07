@@ -1,12 +1,14 @@
 package tn.tp.dev.requestservice.model;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-
-@Getter
-@RequiredArgsConstructor
 public enum Urgency {
-    CRITICAL(20), HIGH(15), NORMAL(10);
+    CRITICAL, HIGH, NORMAL;
 
-    private final int initialRadiusKm;
+    /** Starting search radius of section 4.3. */
+    public int initialRadiusKm() {
+        return switch (this) {
+            case CRITICAL -> 20;
+            case HIGH -> 15;
+            case NORMAL -> 10;
+        };
+    }
 }

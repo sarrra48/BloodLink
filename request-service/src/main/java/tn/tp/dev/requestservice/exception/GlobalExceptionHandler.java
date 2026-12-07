@@ -12,26 +12,16 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.time.Instant;
 import java.util.List;
 
-/** Turns exceptions thrown in controllers/services into the JSON error body of section 13.2. */
+/** Turns errors into the JSON body of section 13.2. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<ErrorResponse> notFound(NotFoundException e, HttpServletRequest req) {
-        return build(HttpStatus.NOT_FOUND, e.getMessage(), req, null);
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> api(ApiException e, HttpServletRequest req) {
+        return build(e.getStatus(), e.getMessage(), req, null);
     }
 
-    @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<ErrorResponse> forbidden(ForbiddenException e, HttpServletRequest req) {
-        return build(HttpStatus.FORBIDDEN, e.getMessage(), req, null);
-    }
-
-    @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ErrorResponse> conflict(ConflictException e, HttpServletRequest req) {
-        return build(HttpStatus.CONFLICT, e.getMessage(), req, null);
-    }
-
-    /** @Valid failed on the body: one fieldError per wrong field. */
+    /** @Valid failed: one fieldError per wrong field. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> invalidBody(MethodArgumentNotValidException e, HttpServletRequest req) {
         List<ErrorResponse.FieldError> fields = e.getBindingResult().getFieldErrors().stream()
@@ -40,13 +30,13 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Validation failed", req, fields);
     }
 
-    /** Body is not valid JSON, or a wrong enum value like "bloodType": "XX" in the body. */
+    /** Body is not valid JSON, or "bloodType": "XX". */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> unreadable(HttpMessageNotReadableException e, HttpServletRequest req) {
         return build(HttpStatus.BAD_REQUEST, "Malformed JSON or invalid value", req, null);
     }
 
-    /** Wrong value in the URL, like ?bloodType=XX or /api/requests/abc. */
+    /** Wrong value in the URL: ?bloodType=XX or /api/requests/abc. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> typeMismatch(MethodArgumentTypeMismatchException e, HttpServletRequest req) {
         return build(HttpStatus.BAD_REQUEST, "Invalid value for parameter '" + e.getName() + "'", req, null);
@@ -54,14 +44,7 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest req,
                                                 List<ErrorResponse.FieldError> fields) {
-        ErrorResponse body = new ErrorResponse(Instant.now(), status.value(), status.getReasonPhrase(),
-                message, req.getRequestURI(), fields);
-        return ResponseEntity.status(status).body(body);
-    }
-    /** donor-service answered with an error or is down -> 502 Bad Gateway. */
-    @ExceptionHandler(tn.tp.dev.requestservice.client.DonorServiceException.class)
-    public ResponseEntity<ErrorResponse> donorService(tn.tp.dev.requestservice.client.DonorServiceException e,
-                                                      HttpServletRequest req) {
-        return build(HttpStatus.BAD_GATEWAY, e.getMessage(), req, null);
+        return ResponseEntity.status(status).body(new ErrorResponse(Instant.now(), status.value(),
+                status.getReasonPhrase(), message, req.getRequestURI(), fields));
     }
 }
