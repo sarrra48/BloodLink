@@ -1,6 +1,5 @@
 package tn.tp.dev.requestservice;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,9 +17,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Consumer side of the contract test, like TP6's CustomerClientTest.
- * Uses donor-service's stubs (installed by mvn install on donor-service). Remove @Disabled on merge day.
+ * Uses donor-service's stubs (installed by mvn install on donor-service).
  */
-@Disabled("Enable on merge day, once donor-service stubs are installed")
 @SpringBootTest(properties = {
         "donor.client=real",
         "eureka.client.enabled=false",

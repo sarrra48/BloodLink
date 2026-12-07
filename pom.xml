@@ -10,5 +10,8 @@
         <module>auth-service</module>
         <module>donor-service</module>
         <module>notification-service</module>
+        <module>request-service</module>
+        <module>alert-service</module>
+        <module>api-gateway</module>
     </modules>
 </project>
